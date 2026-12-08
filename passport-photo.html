@@ -333,58 +333,73 @@ function getBackground(){
  return val;
 }
 
-function drawPhoto(target,source,bg,border){
- const {w,h}=getDimensions();
- const ratio=w/h;
 
- const width=target.width;
- const height=target.height;
+function drawPhoto(target, source, bg, border) {
 
- target.clearRect(0,0,width,height);
+    const width = target.canvas.width;
+    const height = target.canvas.height;
 
- if(bg!=="transparent"){
-  target.fillStyle=bg;
-  target.fillRect(0,0,width,height);
- }
+    target.clearRect(0, 0, width, height);
 
- if(!source)return;
+    // Background
+    if (bg !== "transparent") {
+        target.fillStyle = bg;
+        target.fillRect(0, 0, width, height);
+    }
 
- const zoom=Number($("zoom").value);
- const rotate=Number($("rotate").value)*Math.PI/180;
- const xp=Number($("xpos").value)/100;
- const yp=Number($("ypos").value)/100;
+    if (!source) return;
 
- const scale=Math.max(
-  width/source.width,
-  height/source.height
- )*zoom;
+    const zoom = Number(document.getElementById("zoom").value);
+    const rotate = Number(document.getElementById("rotate").value) * Math.PI / 180;
 
- const sw=source.width*scale;
- const sh=source.height*scale;
+    const xp = Number(document.getElementById("xpos").value) / 100;
+    const yp = Number(document.getElementById("ypos").value) / 100;
 
- target.save();
- target.beginPath();
- target.rect(0,0,width,height);
- target.clip();
- target.translate(
-  width/2+xp*width*.35,
-  height/2+yp*height*.35
- );
- target.rotate(rotate);
- target.drawImage(source,-sw/2,-sh/2,sw,sh);
- target.restore();
+    const scale = Math.max(
+        width / source.width,
+        height / source.height
+    ) * zoom;
 
- if(border){
-  target.strokeStyle="#000000";
-  target.lineWidth=Math.max(3,width*.008);
-  target.strokeRect(
-   target.lineWidth/2,
-   target.lineWidth/2,
-   width-target.lineWidth,
-   height-target.lineWidth
-  );
- }
+    const sw = source.width * scale;
+    const sh = source.height * scale;
+
+    target.save();
+
+    target.beginPath();
+    target.rect(0, 0, width, height);
+    target.clip();
+
+    target.translate(
+        width / 2 + xp * width * 0.35,
+        height / 2 + yp * height * 0.35
+    );
+
+    target.rotate(rotate);
+
+    target.drawImage(
+        source,
+        -sw / 2,
+        -sh / 2,
+        sw,
+        sh
+    );
+
+    target.restore();
+
+    // Black Border
+    if (border) {
+        target.strokeStyle = "#000000";
+        target.lineWidth = Math.max(3, width * 0.008);
+
+        target.strokeRect(
+            0,
+            0,
+            width,
+            height
+        );
+    }
 }
+
 
 function renderPreview(){
  if(!originalImage)return;
