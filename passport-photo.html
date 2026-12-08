@@ -3,397 +3,659 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DK Passport Photo Maker</title>
-
-<link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:15px;
+ margin:0;background:#101827;color:white;
  font-family:Arial,sans-serif;
- background:#edf2f7;color:#172033
 }
-.container{
- max-width:950px;margin:auto;background:white;
- padding:20px;border-radius:14px;
- box-shadow:0 5px 25px #0002
+header{
+ background:linear-gradient(110deg,#063d76,#087e91);
+ padding:20px;text-align:center;
+ border-bottom:3px solid #22d3ee;
 }
-h2{text-align:center;color:#123b66}
-.brand{text-align:center;color:#16834a;font-weight:bold}
-.section{
- border:1px solid #dce3eb;
- padding:15px;border-radius:10px;margin:15px 0
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#d9f5ff}
+.container{max-width:1150px;margin:auto;padding:15px}
+.panel{
+ background:#1d293b;border:1px solid #34445c;
+ border-radius:14px;padding:16px;margin-bottom:15px;
 }
-label{display:block;font-weight:bold;margin:12px 0 6px}
-input,select,button{
- width:100%;padding:11px;border-radius:7px;
- border:1px solid #cbd5e1;font-size:15px
+h3{margin-top:0;color:#55dcff}
+button,.filelabel,select,input{
+ font-size:15px;border-radius:8px;
 }
-button{
- background:#1769aa;color:white;border:0;
- font-weight:bold;cursor:pointer;margin-top:10px
+button,.filelabel{
+ border:0;padding:12px 15px;
+ background:#087fcb;color:white;
+ font-weight:bold;cursor:pointer;
+ margin:4px;
 }
-button:disabled{background:#9aa7b5;cursor:not-allowed}
-.green{background:#16834a}
-.orange{background:#d97706}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button:hover,.filelabel:hover{filter:brightness(1.2)}
+.green{background:#07965e}
+.red{background:#c43e48}
+.dark{background:#45556c}
+input[type=file]{display:none}
+input[type=color]{
+ width:55px;height:40px;vertical-align:middle;
+ background:transparent;border:0;
+}
+input[type=range]{width:100%;accent-color:#19baff}
+select{
+ padding:11px;width:100%;background:#101b2b;
+ color:white;border:1px solid #53647b;
+}
+label{display:block;margin:12px 0 5px;color:#c7e4f2}
 .preview{
- max-width:100%;max-height:400px;
- display:block;margin:15px auto
+ display:flex;justify-content:center;
+ align-items:center;min-height:310px;
+ background:#0d1420;border-radius:12px;
+ overflow:hidden;
 }
-#result{width:100%;height:auto;margin-top:15px;border:1px solid #ddd}
-.progress{height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin-top:12px}
-#progressBar{height:100%;width:0;background:#16834a}
-#status{text-align:center;font-size:14px;margin-top:8px;color:#1769aa}
-@media(max-width:600px){.row{grid-template-columns:1fr}}
+canvas#preview{
+ max-width:100%;max-height:440px;
+ object-fit:contain;
+}
+.status{
+ background:#0d1b2c;padding:12px;
+ border-radius:8px;color:#8deaff;
+ margin-top:10px;overflow-wrap:anywhere;
+}
+.progress{
+ height:9px;background:#35465c;
+ border-radius:20px;overflow:hidden;margin-top:10px;
+}
+#progressBar{
+ height:100%;width:0%;background:#13d5a1;
+ transition:width .2s;
+}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.option{min-width:0}
+.small{font-size:12px;color:#9fb4c9}
+#sheetPreview{
+ width:100%;background:white;border-radius:5px;
+ display:block;margin:auto;
+}
+@media(max-width:600px){
+ .grid{grid-template-columns:1fr}
+ header h1{font-size:21px}
+}
 </style>
 </head>
 
 <body>
+
+<header>
+<h1>DK PASSPORT PHOTO MAKER</h1>
+<p>Professional Photo Studio | AI Background Remover</p>
+</header>
+
 <div class="container">
 
-<div class="brand">DK JAN SUVIDHA KENDRA</div>
-<h2>Passport Size Photo Maker</h2>
+<div class="panel">
+<h3>01. फोटो अपलोड करें</h3>
 
-<div class="section">
- <label>अपनी फोटो चुनें</label>
- <input type="file" id="upload" accept="image/*">
- <img id="photo" class="preview" style="display:none">
+<label class="filelabel" for="upload">📷 फोटो चुनें</label>
+<input id="upload" type="file" accept="image/*">
 
- <button id="cropBtn" disabled>फोटो क्रॉप करें</button>
- <button id="removeBtn" class="green" disabled>
-  AI से Background हटाएँ
- </button>
+<button class="dark" onclick="resetPhoto()">रीसेट</button>
 
- <div class="progress">
-  <div id="progressBar"></div>
- </div>
- <div id="status">पहले फोटो अपलोड करें</div>
+<div class="status" id="status">
+अभी कोई फोटो अपलोड नहीं की गई है।
 </div>
 
-<div class="section">
- <h3>फोटो सेटिंग</h3>
-
- <div class="row">
-  <div>
-   <label>फोटो का साइज</label>
-   <select id="photoSize">
-    <option value="35,45">35 × 45 mm</option>
-    <option value="35,35">35 × 35 mm</option>
-    <option value="25,35">25 × 35 mm</option>
-    <option value="30,40">30 × 40 mm</option>
-   </select>
-  </div>
-
-  <div>
-   <label>फोटो की संख्या</label>
-   <input type="number" id="count" value="36" min="1" max="120">
-  </div>
- </div>
-
- <label>Background का रंग</label>
- <div class="row">
-  <select id="bgColor">
-   <option value="#ffffff">सफेद</option>
-   <option value="#dceeff">हल्का नीला</option>
-   <option value="#87ceeb">आसमानी नीला</option>
-   <option value="#ff0000">लाल</option>
-   <option value="#008000">हरा</option>
-   <option value="#000000">काला</option>
-   <option value="custom">अपना रंग चुनें</option>
-   <option value="transparent">पारदर्शी</option>
-  </select>
-  <input type="color" id="customColor" value="#ffffff">
- </div>
-
- <div class="row">
-  <div>
-   <label>बॉर्डर की मोटाई</label>
-   <select id="borderWidth">
-    <option value="0">बॉर्डर नहीं</option>
-    <option value="2">2 px</option>
-    <option value="4" selected>4 px</option>
-    <option value="6">6 px</option>
-    <option value="8">8 px</option>
-   </select>
-  </div>
-  <div>
-   <label>बॉर्डर का रंग</label>
-   <input type="color" id="borderColor" value="#000000">
-  </div>
- </div>
-
- <button id="makeBtn" class="green" disabled>
-  A4 फोटो शीट तैयार करें
- </button>
+<div class="progress">
+<div id="progressBar"></div>
+</div>
 </div>
 
-<div class="section">
- <h3>तैयार फोटो शीट</h3>
- <canvas id="result"></canvas>
+<div class="panel">
+<h3>02. फोटो एडिटिंग</h3>
 
- <button id="jpgBtn" disabled>JPG डाउनलोड करें</button>
- <button id="pdfBtn" class="orange" disabled>PDF डाउनलोड करें</button>
+<div class="preview">
+<canvas id="preview" width="700" height="900"></canvas>
+</div>
+
+<div class="grid">
+
+<div class="option">
+<label>फोटो साइज</label>
+<select id="size">
+<option value="35,45">Standard Passport 35 × 45 mm</option>
+<option value="30,40" selected>30 × 40 mm</option>
+<option value="25,35">25 × 35 mm</option>
+<option value="40,50">40 × 50 mm</option>
+<option value="50,50">50 × 50 mm</option>
+</select>
+</div>
+
+<div class="option">
+<label>बैकग्राउंड रंग</label>
+<select id="bg">
+<option value="#ffffff">सफेद</option>
+<option value="#b9ddff">हल्का नीला</option>
+<option value="#0080ff">नीला</option>
+<option value="#e60000">लाल</option>
+<option value="#00a650">हरा</option>
+<option value="#f5e5c8">क्रीम</option>
+<option value="transparent">पारदर्शी</option>
+<option value="custom">अपना रंग</option>
+</select>
+<input type="color" id="customColor" value="#ffffff">
 </div>
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<label>फोटो Zoom</label>
+<input type="range" id="zoom" min="0.5" max="2.5"
+step="0.05" value="1">
+
+<label>Horizontal Position</label>
+<input type="range" id="xpos" min="-100" max="100" value="0">
+
+<label>Vertical Position</label>
+<input type="range" id="ypos" min="-100" max="100" value="0">
+
+<label>फोटो Rotation</label>
+<input type="range" id="rotate" min="-20" max="20" value="0">
+
+<label>
+<input type="checkbox" id="border" checked>
+ काला बॉर्डर लगाएं
+</label>
+
+<button class="green" onclick="removeBG()" id="removeBtn">
+✂️ AI बैकग्राउंड हटाएं
+</button>
+
+<button class="dark" onclick="restoreBG()">
+Original Background
+</button>
+
+<button onclick="renderPreview()">
+फोटो अपडेट करें
+</button>
+</div>
+
+<div class="panel">
+<h3>03. A4 फोटो शीट</h3>
+
+<p class="small">
+A4 पेपर पर एक लाइन में 6 फोटो। प्रत्येक फोटो का अनुपात बराबर रहेगा।
+</p>
+
+<div class="grid">
+<div>
+<label>पेपर</label>
+<select id="paper">
+<option value="A4">A4 Portrait</option>
+</select>
+</div>
+<div>
+<label>एक लाइन में फोटो</label>
+<select id="columns">
+<option value="6" selected>6 फोटो</option>
+</select>
+</div>
+</div>
+
+<label>फोटो के बीच गैप (mm)</label>
+<select id="gap">
+<option value="1">1 mm</option>
+<option value="2" selected>2 mm</option>
+<option value="3">3 mm</option>
+</select>
+
+<label>फोटो की संख्या</label>
+<select id="count">
+<option value="12">12 फोटो</option>
+<option value="18">18 फोटो</option>
+<option value="24" selected>24 फोटो</option>
+<option value="30">30 फोटो</option>
+<option value="36">36 फोटो</option>
+</select>
+
+<button class="green" onclick="makeSheet()">
+A4 शीट बनाएं
+</button>
+
+<div id="sheetStatus" class="status">
+A4 शीट अभी तैयार नहीं है।
+</div>
+
+<canvas id="sheetPreview"></canvas>
+
+<button onclick="downloadPNG()" class="green">
+⬇ Download PNG
+</button>
+
+<button onclick="downloadPDF()" class="green">
+⬇ Download A4 PDF
+</button>
+
+<button onclick="printSheet()" class="dark">
+🖨 Print A4
+</button>
+
+</div>
+
+<div class="panel">
+<h3>DK Jan Suvidha Kendra</h3>
+<p class="small">
+Professional Passport Photo Maker<br>
+Mobile & Computer Supported
+</p>
+</div>
+
+</div>
 
 <script type="module">
-import removeBackground from
-"https://esm.sh/@imgly/background-removal@1.7.0";
 
-const $ = id => document.getElementById(id);
+// AI BACKGROUND REMOVAL MODULE
+let removeBackgroundFunction=null;
+let originalImage=null;
+let editedImage=null;
+let sheetReady=false;
 
-let cropper = null;
-let croppedBlob = null;
-let cutoutImage = null;
-let busy = false;
-let sheetReady = false;
+const $=id=>document.getElementById(id);
+const canvas=$("preview");
+const ctx=canvas.getContext("2d");
+const sheet=$("sheetPreview");
+const sctx=sheet.getContext("2d");
 
-const photo = $("photo");
-const result = $("result");
-const ctx = result.getContext("2d");
-
-function status(message){
- $("status").textContent = message;
+function message(text){
+ $("status").textContent=text;
 }
 
-function resetOutput(){
- sheetReady = false;
- $("jpgBtn").disabled = true;
- $("pdfBtn").disabled = true;
- result.width = 0;
- result.height = 0;
- $("makeBtn").disabled = !cutoutImage || busy;
+function progress(value){
+ $("progressBar").style.width=value+"%";
 }
 
-function setBusy(value){
- busy = value;
- $("upload").disabled = value;
- $("cropBtn").disabled = value || !cropper;
- $("removeBtn").disabled = value || !croppedBlob;
- $("makeBtn").disabled = value || !cutoutImage;
+function loadImage(blob){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{
+   URL.revokeObjectURL(url);
+   resolve(img);
+  };
+  img.onerror=()=>{
+   URL.revokeObjectURL(url);
+   reject(new Error("फोटो पढ़ी नहीं जा सकी"));
+  };
+  img.src=url;
+ });
 }
 
-$("upload").addEventListener("change", e => {
- const file = e.target.files[0];
- if(!file) return;
+$("upload").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
 
  if(!file.type.startsWith("image/")){
-  status("कृपया सही फोटो चुनें");
+  message("कृपया JPG, PNG या WEBP फोटो चुनें।");
   return;
  }
 
- if(cropper){
-  cropper.destroy();
-  cropper = null;
+ if(file.size>20*1024*1024){
+  message("फोटो 20 MB से छोटी चुनें।");
+  return;
  }
-
- croppedBlob = null;
- cutoutImage = null;
- resetOutput();
-
- photo.onload = () => {
-  photo.style.display = "block";
-
-  cropper = new Cropper(photo,{
-   viewMode:1,
-   dragMode:"move",
-   autoCropArea:0.9,
-   responsive:true,
-   background:false,
-   movable:true,
-   zoomable:true,
-   aspectRatio:35/45
-  });
-
-  $("cropBtn").disabled = false;
-  status("फोटो अपलोड हो गई। अब क्रॉप करें।");
- };
-
- photo.src = URL.createObjectURL(file);
-});
-
-$("photoSize").addEventListener("change",()=>{
- const [w,h] = $("photoSize").value.split(",").map(Number);
- if(cropper) cropper.setAspectRatio(w/h);
- resetOutput();
-});
-
-$("cropBtn").addEventListener("click",()=>{
- if(!cropper) return;
-
- const canvas = cropper.getCroppedCanvas({
-  width:700,
-  height:900,
-  imageSmoothingEnabled:true,
-  imageSmoothingQuality:"high"
- });
-
- canvas.toBlob(blob=>{
-  if(!blob) return;
-  croppedBlob = blob;
-  cutoutImage = null;
-  resetOutput();
-  $("removeBtn").disabled = false;
-  status("क्रॉप पूरी हुई। अब AI Background हटाएँ।");
- },"image/png");
-});
-
-$("removeBtn").addEventListener("click",async()=>{
- if(!croppedBlob || busy) return;
-
- setBusy(true);
- $("progressBar").style.width="0%";
- status("AI Background Removal शुरू हो रहा है...");
 
  try{
-  const outputBlob = await removeBackground(croppedBlob,{
-   model:"medium",
-   output:{format:"image/png"},
-   progress:(key,current,total)=>{
-    if(total){
-     const percent=Math.round(current/total*100);
-     $("progressBar").style.width=percent+"%";
-     status("AI प्रोसेसिंग: "+percent+"%");
-    }
-   }
-  });
-
-  cutoutImage = await createImageBitmap(outputBlob);
-  status("Background सफलतापूर्वक हट गया। अब रंग चुनें।");
-
- }catch(error){
-  console.error(error);
-  status("AI Error: "+(error.message || "प्रोसेसिंग नहीं हो पाई"));
-  alert("AI Background Removal में समस्या आई। इंटरनेट कनेक्शन जाँचें और दोबारा प्रयास करें।");
- }finally{
-  setBusy(false);
+  message("फोटो लोड हो रही है...");
+  originalImage=await loadImage(file);
+  editedImage=originalImage;
+  $("zoom").value=1;
+  $("xpos").value=0;
+  $("ypos").value=0;
+  $("rotate").value=0;
+  renderPreview();
+  message("फोटो सफलतापूर्वक अपलोड हो गई।");
+ }catch(err){
+  message(err.message);
  }
 });
 
-function getBackground(){
- const selected = $("bgColor").value;
- if(selected==="custom") return $("customColor").value;
- if(selected==="transparent") return null;
- return selected;
+function getDimensions(){
+ const [w,h]=$("size").value.split(",").map(Number);
+ return {w,h};
 }
 
-function drawPhoto(image,x,y,w,h){
- const bg = getBackground();
+function getBackground(){
+ const val=$("bg").value;
+ if(val==="custom")return $("customColor").value;
+ return val;
+}
 
- if(bg){
-  ctx.fillStyle=bg;
-  ctx.fillRect(x,y,w,h);
+function drawPhoto(target,source,bg,border){
+ const {w,h}=getDimensions();
+ const ratio=w/h;
+
+ const width=target.width;
+ const height=target.height;
+
+ target.clearRect(0,0,width,height);
+
+ if(bg!=="transparent"){
+  target.fillStyle=bg;
+  target.fillRect(0,0,width,height);
  }
 
- const scale=Math.min(w/image.width,h/image.height);
- const dw=image.width*scale;
- const dh=image.height*scale;
- const dx=x+(w-dw)/2;
- const dy=y+(h-dh)/2;
+ if(!source)return;
 
- ctx.drawImage(image,dx,dy,dw,dh);
+ const zoom=Number($("zoom").value);
+ const rotate=Number($("rotate").value)*Math.PI/180;
+ const xp=Number($("xpos").value)/100;
+ const yp=Number($("ypos").value)/100;
 
- const border=Number($("borderWidth").value);
- if(border>0){
-  ctx.strokeStyle=$("borderColor").value;
-  ctx.lineWidth=border;
-  ctx.strokeRect(
-   x+border/2,
-   y+border/2,
-   w-border,
-   h-border
+ const scale=Math.max(
+  width/source.width,
+  height/source.height
+ )*zoom;
+
+ const sw=source.width*scale;
+ const sh=source.height*scale;
+
+ target.save();
+ target.beginPath();
+ target.rect(0,0,width,height);
+ target.clip();
+ target.translate(
+  width/2+xp*width*.35,
+  height/2+yp*height*.35
+ );
+ target.rotate(rotate);
+ target.drawImage(source,-sw/2,-sh/2,sw,sh);
+ target.restore();
+
+ if(border){
+  target.strokeStyle="#000000";
+  target.lineWidth=Math.max(3,width*.008);
+  target.strokeRect(
+   target.lineWidth/2,
+   target.lineWidth/2,
+   width-target.lineWidth,
+   height-target.lineWidth
   );
  }
 }
 
-$("makeBtn").addEventListener("click",()=>{
- if(!cutoutImage || busy) return;
+function renderPreview(){
+ if(!originalImage)return;
 
- const count=Math.max(1,Math.min(120,Number($("count").value)||1));
- const [photoW,photoH]=$("photoSize").value.split(",").map(Number);
+ const {w,h}=getDimensions();
+ canvas.width=700;
+ canvas.height=Math.round(700*h/w);
 
- const dpi=300;
- const mmToPx= value => Math.round(value/25.4*dpi);
+ drawPhoto(
+  ctx,
+  editedImage,
+  getBackground(),
+  $("border").checked
+ );
+}
 
- const pageW=mmToPx(210);
- const pageH=mmToPx(297);
+[
+ "size","bg","customColor","zoom",
+ "xpos","ypos","rotate","border"
+].forEach(id=>{
+ $(id).addEventListener("input",renderPreview);
+ $(id).addEventListener("change",renderPreview);
+});
 
- const columns=6;
- const cellW=Math.floor(pageW/columns);
- const cellH=Math.round(cellW*photoH/photoW);
+$("removeBtn").addEventListener("click",removeBG);
 
- const rows=Math.ceil(count/columns);
- const gap=0;
-
- const totalH=rows*cellH;
-
- if(totalH>pageH){
-  alert("इतनी फोटो एक A4 पेज में नहीं आ पाएँगी। फोटो की संख्या कम करें।");
+async function removeBG(){
+ if(!originalImage){
+  message("पहले फोटो अपलोड करें।");
   return;
  }
 
- result.width=pageW;
- result.height=pageH;
+ const btn=$("removeBtn");
+ btn.disabled=true;
+ btn.textContent="AI लोड हो रहा है...";
 
- ctx.clearRect(0,0,pageW,pageH);
- ctx.fillStyle="#ffffff";
- ctx.fillRect(0,0,pageW,pageH);
+ try{
+  message("AI Background Removal मॉड्यूल लोड हो रहा है...");
+  progress(5);
 
- for(let i=0;i<count;i++){
-  const col=i%columns;
-  const row=Math.floor(i/columns);
+  if(!removeBackgroundFunction){
+   const module=await import(
+    "https://esm.sh/@imgly/background-removal@1.5.6"
+   );
+   removeBackgroundFunction=module.removeBackground;
+  }
 
-  const x=col*cellW;
-  const y=row*cellH;
+  message("AI मॉडल तैयार हो रहा है...");
+  progress(15);
 
-  drawPhoto(cutoutImage,x,y,cellW,cellH);
+  const sourceBlob=await new Promise(resolve=>{
+   canvas.toBlob(resolve,"image/png");
+  });
+
+  // Use original photo, not the preview canvas
+  const inputBlob=await new Promise(resolve=>{
+   const temp=document.createElement("canvas");
+   temp.width=originalImage.width;
+   temp.height=originalImage.height;
+   temp.getContext("2d").drawImage(originalImage,0,0);
+   temp.toBlob(resolve,"image/png");
+  });
+
+  if(!inputBlob)throw new Error("फोटो तैयार नहीं हो सकी।");
+
+  const result=await removeBackgroundFunction(inputBlob,{
+   model:"medium",
+   output:{
+    format:"image/png",
+    quality:0.95
+   },
+   progress:(key,current,total)=>{
+    if(total>0){
+     const percent=Math.min(95,20+current/total*75);
+     progress(percent);
+     message("AI प्रोसेसिंग: "+Math.round(current/total*100)+"%");
+    }
+   }
+  });
+
+  editedImage=await loadImage(result);
+  $("bg").value="#ffffff";
+  renderPreview();
+
+  progress(100);
+  message("सफलता! AI ने फोटो का बैकग्राउंड हटा दिया।");
+
+ }catch(err){
+  console.error(err);
+  message(
+   "AI Background Removal में समस्या: "+
+   (err.message||"अज्ञात त्रुटि")+
+   " | इंटरनेट कनेक्शन और ब्राउज़र की जांच करें।"
+  );
+  progress(0);
+ }finally{
+  btn.disabled=false;
+  btn.textContent="✂️ AI बैकग्राउंड हटाएं";
+ }
+}
+
+function restoreBG(){
+ if(!originalImage)return;
+ editedImage=originalImage;
+ $("bg").value="#ffffff";
+ renderPreview();
+ message("Original फोटो वापस आ गई।");
+}
+
+function resetPhoto(){
+ originalImage=null;
+ editedImage=null;
+ $("upload").value="";
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ progress(0);
+ message("फोटो हटाई गई।");
+ sheetReady=false;
+ $("sheetStatus").textContent="A4 शीट तैयार नहीं है।";
+ sctx.clearRect(0,0,sheet.width,sheet.height);
+}
+
+function makeSheet(){
+ if(!originalImage){
+  $("sheetStatus").textContent="पहले फोटो अपलोड करें।";
+  return;
+ }
+
+ const {w,h}=getDimensions();
+
+ // A4 300 DPI: 2480 x 3508 pixels
+ const DPI=300;
+ const mm= DPI/25.4;
+ const pageW=210*mm;
+ const pageH=297*mm;
+
+ sheet.width=Math.round(pageW);
+ sheet.height=Math.round(pageH);
+
+ sctx.fillStyle="#ffffff";
+ sctx.fillRect(0,0,sheet.width,sheet.height);
+
+ const cols=6;
+ const rows=Math.ceil(Number($("count").value)/cols);
+ const gap=Number($("gap").value)*mm;
+
+ const photoW=30*mm;
+ const photoH=photoW*h/w;
+
+ const totalW=cols*photoW+(cols-1)*gap;
+ const marginX=(pageW-totalW)/2;
+
+ const totalH=rows*photoH+(rows-1)*gap;
+ const marginY=Math.max(0,(pageH-totalH)/2);
+
+ if(totalH>pageH){
+  $("sheetStatus").textContent=
+   "इतनी फोटो एक पेज में फिट नहीं हो रही हैं। फोटो की संख्या कम करें।";
+  sheetReady=false;
+  return;
+ }
+
+ const temp=document.createElement("canvas");
+ temp.width=Math.round(photoW);
+ temp.height=Math.round(photoH);
+
+ const tctx=temp.getContext("2d");
+
+ drawPhoto(
+  tctx,
+  editedImage,
+  getBackground(),
+  $("border").checked
+ );
+
+ for(let i=0;i<Number($("count").value);i++){
+  const row=Math.floor(i/cols);
+  const col=i%cols;
+
+  const x=marginX+col*(photoW+gap);
+  const y=marginY+row*(photoH+gap);
+
+  sctx.drawImage(
+   temp,
+   Math.round(x),
+   Math.round(y),
+   Math.round(photoW),
+   Math.round(photoH)
+  );
  }
 
  sheetReady=true;
- $("jpgBtn").disabled=false;
- $("pdfBtn").disabled=false;
- $("makeBtn").disabled=false;
+ $("sheetStatus").textContent=
+  "A4 शीट तैयार! "+cols+" फोटो प्रति लाइन | कुल "+
+  $("count").value+" फोटो | 300 DPI.";
+}
 
- status("A4 फोटो शीट तैयार है।");
-});
+function downloadPNG(){
+ if(!sheetReady){
+  alert("पहले A4 शीट बनाएं।");
+  return;
+ }
+ sheet.toBlob(blob=>{
+  const a=document.createElement("a");
+  const url=URL.createObjectURL(blob);
+  a.href=url;
+  a.download="DK-Passport-Photo-A4.png";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+ },"image/png");
+}
 
-$("jpgBtn").addEventListener("click",()=>{
- if(!sheetReady) return;
+async function downloadPDF(){
+ if(!sheetReady){
+  alert("पहले A4 शीट बनाएं।");
+  return;
+ }
 
- const link=document.createElement("a");
- link.download="DK-Passport-Photo-Sheet.jpg";
- link.href=result.toDataURL("image/jpeg",0.95);
- link.click();
-});
+ try{
+  const {jsPDF}=await import(
+   "https://esm.sh/jspdf@2.5.2"
+  );
 
-$("pdfBtn").addEventListener("click",()=>{
- if(!sheetReady) return;
+  const pdf=new jsPDF({
+   orientation:"portrait",
+   unit:"mm",
+   format:"a4",
+   compress:true
+  });
 
- const {jsPDF}=window.jspdf;
- const pdf=new jsPDF({
-  orientation:"portrait",
-  unit:"mm",
-  format:"a4"
- });
+  const data=sheet.toDataURL("image/jpeg",0.98);
+  pdf.addImage(data,"JPEG",0,0,210,297);
+  pdf.save("DK-Passport-Photo-A4.pdf");
 
- const image=result.toDataURL("image/jpeg",0.95);
- pdf.addImage(image,"JPEG",0,0,210,297);
- pdf.save("DK-Passport-Photo-Sheet.pdf");
-});
+ }catch(err){
+  alert("PDF बनाने में समस्या: "+err.message);
+ }
+}
 
-["bgColor","customColor","borderWidth","borderColor","count"]
-.forEach(id=>{
- $(id).addEventListener("input",resetOutput);
- $(id).addEventListener("change",resetOutput);
-});
+function printSheet(){
+ if(!sheetReady){
+  alert("पहले A4 शीट बनाएं।");
+  return;
+ }
+
+ const data=sheet.toDataURL("image/png");
+
+ const win=window.open("","_blank");
+ if(!win){
+  alert("ब्राउज़र में Print Popup की अनुमति दें।");
+  return;
+ }
+
+ win.document.write(`
+ <!DOCTYPE html>
+ <html>
+ <head>
+ <title>DK Photo Print</title>
+ <style>
+ @page{size:A4;margin:0}
+ *{box-sizing:border-box}
+ body{margin:0}
+ img{width:210mm;height:297mm;display:block}
+ </style>
+ </head>
+ <body>
+ <img src="${data}" onload="setTimeout(()=>window.print(),500)">
+ </body>
+ </html>
+ `);
+ win.document.close();
+}
 
 </script>
 </body>
