@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DK Passport Photo Maker</title>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#eef2f7;
+ color:#172033;
+}
+header{
+ background:linear-gradient(120deg,#123b66,#1769aa);
+ color:white;text-align:center;padding:22px 10px;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;font-size:13px}
+.container{
+ max-width:950px;margin:20px auto;padding:15px;
+}
+.card{
+ background:white;padding:18px;border-radius:14px;
+ margin-bottom:16px;
+ box-shadow:0 3px 15px #0000000c;
+}
+h3{margin-top:0;color:#123b66}
+input,select,button{
+ width:100%;padding:12px;margin:7px 0;
+ border:1px solid #d4dbe5;border-radius:8px;
+ font-size:15px;
+}
+button{
+ background:#1769aa;color:white;
+ border:0;font-weight:bold;cursor:pointer;
+}
+button.green{background:#16834a}
+button.dark{background:#123b66}
+button:disabled{opacity:.5;cursor:not-allowed}
+.preview{
+ width:100%;max-height:440px;
+ object-fit:contain;background:#e8edf3;
+ display:block;
+}
+.row{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px;
+}
+.note{font-size:12px;color:#657187;line-height:1.6}
+#result{
+ width:100%;height:auto;border:1px solid #ddd;
+ margin-top:12px;background:white;
+}
+#status{font-size:13px;color:#16834a}
+@media(max-width:600px){
+ .row{grid-template-columns:1fr}
+ .container{padding:10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>DK JAN SUVIDHA KENDRA</h1>
+<p>Professional Passport Size Photo Maker</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>1. फोटो अपलोड करें</h3>
+<input type="file" id="upload" accept="image/jpeg,image/png,image/webp">
+<p class="note">JPG, PNG या WEBP फोटो चुनें।</p>
+</div>
+
+<div class="card">
+<h3>2. फोटो Crop करें</h3>
+<div style="min-height:100px">
+<img id="photo" class="preview" style="display:none">
+</div>
+
+<div class="row">
+<div>
+<label>फोटो का साइज</label>
+<select id="size">
+<option value="35,45">35 × 45 mm (Passport)</option>
+<option value="25,35">25 × 35 mm</option>
+<option value="30,40">30 × 40 mm</option>
+<option value="40,50">40 × 50 mm</option>
+<option value="50,50">50 × 50 mm</option>
+<option value="51,51">2 × 2 Inch</option>
+</select>
+</div>
+
+<div>
+<label>फोटो की संख्या</label>
+<select id="count">
+<option value="4">4 Photos</option>
+<option value="6">6 Photos</option>
+<option value="8" selected>8 Photos</option>
+<option value="12">12 Photos</option>
+<option value="16">16 Photos</option>
+<option value="20">20 Photos</option>
+<option value="24">24 Photos</option>
+</select>
+</div>
+</div>
+
+<p class="note">
+फोटो पर उंगली या माउस से Crop क्षेत्र सेट करें।
+फोटो को खींचकर और Zoom करके सही जगह रखें।
+</p>
+
+<button id="cropBtn" disabled>Crop फोटो तैयार करें</button>
+</div>
+
+<div class="card">
+<h3>3. फोटो शीट तैयार करें</h3>
+<button class="green" id="makeBtn" disabled>
+A4 फोटो शीट बनाएं
+</button>
+
+<p id="status"></p>
+<canvas id="result"></canvas>
+
+<button class="dark" id="jpgBtn" disabled>
+Download A4 JPG
+</button>
+
+<button id="pdfBtn" disabled>
+Download A4 PDF (300 DPI)
+</button>
+
+<p class="note">
+A4 पेपर: 210 × 297 mm। प्रिंट करते समय Actual Size / 100% चुनें।
+</p>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+
+<script>
+const upload = document.getElementById("upload");
+const photo = document.getElementById("photo");
+const sizeSelect = document.getElementById("size");
+const countSelect = document.getElementById("count");
+const cropBtn = document.getElementById("cropBtn");
+const makeBtn = document.getElementById("makeBtn");
+const result = document.getElementById("result");
+const ctx = result.getContext("2d");
+const status = document.getElementById("status");
+
+let cropper = null;
+let croppedPhoto = null;
+let sheetReady = false;
+
+const DPI = 300;
+const MM = DPI / 25.4;
+const A4W = Math.round(210 * MM);
+const A4H = Math.round(297 * MM);
+
+function getSize(){
+ return sizeSelect.value.split(",").map(Number);
+}
+
+function resetResult(){
+ sheetReady = false;
+ croppedPhoto = null;
+ makeBtn.disabled = true;
+ document.getElementById("jpgBtn").disabled = true;
+ document.getElementById("pdfBtn").disabled = true;
+ result.width = 0;
+ result.height = 0;
+}
+
+upload.addEventListener("change", function(e){
+ const file = e.target.files[0];
+ if(!file) return;
+
+ if(!file.type.startsWith("image/")){
+  alert("कृपया सही फोटो चुनें");
+  return;
+ }
+
+ if(cropper) cropper.destroy();
+
+ resetResult();
+
+ const url = URL.createObjectURL(file);
+ photo.onload = function(){
+  if(cropper) cropper.destroy();
+
+  cropper = new Cropper(photo,{
+   aspectRatio:getSize()[0]/getSize()[1],
+   viewMode:1,
+   dragMode:"move",
+   autoCropArea:0.85,
+   responsive:true,
+   background:false,
+   guides:true,
+   center:true,
+   movable:true,
+   zoomable:true,
+   rotatable:true
+  });
+
+  cropBtn.disabled = false;
+  status.textContent = "फोटो अपलोड हो गई है।";
+ };
+ photo.src = url;
+ photo.style.display = "block";
+});
+
+sizeSelect.addEventListener("change",()=>{
+ resetResult();
+ if(cropper){
+  const s=getSize();
+  cropper.setAspectRatio(s[0]/s[1]);
+ }
+});
+
+countSelect.addEventListener("change",resetResult);
+
+cropBtn.addEventListener("click",()=>{
+ if(!cropper) return;
+
+ const s=getSize();
+ const w=Math.round(s[0]*MM);
+ const h=Math.round(s[1]*MM);
+
+ croppedPhoto=cropper.getCroppedCanvas({
+  width:w,
+  height:h,
+  fillColor:"#ffffff",
+  imageSmoothingEnabled:true,
+  imageSmoothingQuality:"high"
+ });
+
+ makeBtn.disabled=false;
+ status.textContent="फोटो Crop तैयार है। अब A4 शीट बनाएं।";
+});
+
+makeBtn.addEventListener("click",()=>{
+ if(!croppedPhoto) return;
+
+ result.width=A4W;
+ result.height=A4H;
+
+ ctx.fillStyle="#ffffff";
+ ctx.fillRect(0,0,A4W,A4H);
+
+ const s=getSize();
+ const photoW=Math.round(s[0]*MM);
+ const photoH=Math.round(s[1]*MM);
+ const count=Number(countSelect.value);
+
+ const margin=Math.round(5*MM);
+ const gap=Math.round(3*MM);
+
+ const cols=Math.max(1,
+  Math.floor((A4W-2*margin+gap)/(photoW+gap))
+ );
+
+ const rows=Math.max(1,
+  Math.floor((A4H-2*margin+gap)/(photoH+gap))
+ );
+
+ const capacity=cols*rows;
+
+ if(count>capacity){
+  status.textContent=
+   "इस साइज में A4 पर अधिकतम "+capacity+" फोटो लग सकती हैं।";
+  return;
+ }
+
+ const totalW=cols*photoW+(cols-1)*gap;
+ const totalH=rows*photoH+(rows-1)*gap;
+
+ const startX=Math.round((A4W-totalW)/2);
+ const startY=Math.round((A4H-totalH)/2);
+
+ for(let i=0;i<count;i++){
+  const col=i%cols;
+  const row=Math.floor(i/cols);
+  const x=startX+col*(photoW+gap);
+  const y=startY+row*(photoH+gap);
+
+  ctx.drawImage(croppedPhoto,x,y,photoW,photoH);
+
+  ctx.strokeStyle="#cccccc";
+  ctx.lineWidth=2;
+  ctx.strokeRect(x,y,photoW,photoH);
+ }
+
+ sheetReady=true;
+ document.getElementById("jpgBtn").disabled=false;
+ document.getElementById("pdfBtn").disabled=false;
+
+ status.textContent=
+  count+" फोटो की A4 शीट तैयार है।";
+});
+
+document.getElementById("jpgBtn").addEventListener("click",()=>{
+ if(!sheetReady)return;
+
+ const link=document.createElement("a");
+ link.download="DK-Passport-Photo-Sheet.jpg";
+ link.href=result.toDataURL("image/jpeg",0.98);
+ link.click();
+});
+
+document.getElementById("pdfBtn").addEventListener("click",()=>{
+ if(!sheetReady)return;
+
+ const {jsPDF}=window.jspdf;
+
+ const pdf=new jsPDF({
+  orientation:"portrait",
+  unit:"mm",
+  format:"a4",
+  compress:true
+ });
+
+ const img=result.toDataURL("image/jpeg",0.98);
+
+ pdf.addImage(img,"JPEG",0,0,210,297);
+ pdf.save("DK-Passport-Photo-Sheet.pdf");
+});
+</script>
+
+</body>
+</html>
